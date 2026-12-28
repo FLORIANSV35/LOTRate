@@ -1,6 +1,8 @@
 # LOTRate
 
-**Lua Of the Rates** : *One Lua to rule them all*
+**Lua Of the Rates**
+
+*One Lua to rules them all*
 
 Script Lua pour EdgeTX : saisis tes rates sur la radio, puis écrase celles du drone.
 Pour Betaflight avec un lien ELRS ou Crossfire.
