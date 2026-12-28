@@ -1,11 +1,11 @@
 -- TNS|LOTRate|TNE
 -- LOTRate : Lua Of the Rates
 -- One Lua to rule them all
--- Saisis tes rates sur la radio puis ecrase celles du drone
--- (Betaflight + ELRS/Crossfire). A copier dans /SCRIPTS/TOOLS/
+-- Enter your rates on the radio, then overwrite the drone's rates
+-- (Betaflight + ELRS/Crossfire). Copy to /SCRIPTS/TOOLS/
 
 local TYPES = { [0] = "BETAFLIGHT", "RACEFLIGHT", "KISS", "ACTUAL", "QUICK" }
--- multiplicateur puis maximum brut, pour chaque colonne
+-- multiplier then raw maximum, for each column
 local SPEC = {
   BETAFLIGHT = { { 100, 255 }, { 100, 100 }, { 100, 100 } },
   RACEFLIGHT = { { 0.1, 200 }, { 1, 255 },   { 1, 100 } },
@@ -13,20 +13,20 @@ local SPEC = {
   ACTUAL     = { { 0.1, 200 }, { 0.1, 200 }, { 100, 100 } },
   QUICK      = { { 100, 255 }, { 0.1, 200 }, { 100, 100 } },
 }
--- valeurs de depart (brutes) : rc rate, rate, expo
+-- initial values (raw): rc rate, rate, expo
 local DEFAULTS = { [0] = { 100, 70, 0 }, { 37, 80, 50 }, { 100, 70, 0 }, { 7, 67, 0 }, { 100, 67, 0 } }
 local HEADS = { [0] = { "RC", "Super", "Expo" }, { "Rate", "Acro+", "Expo" },
-  { "RC", "Rate", "Curve" }, { "Centre", "Max", "Expo" }, { "RC", "Max", "Expo" } }
+  { "RC", "Rate", "Curve" }, { "Center", "Max", "Expo" }, { "RC", "Max", "Expo" } }
 local FILE = "/SCRIPTS/TOOLS/rates.cfg"
 
--- position (rc rate, rate, expo) dans la trame MSP_RC_TUNING
+-- position of (rc rate, rate, expo) in the MSP_RC_TUNING frame
 local POS = { { 1, 3, 2 }, { 13, 4, 14 }, { 12, 5, 11 } }
 local TYPE_POS = 23
 local AXES = { "Roll", "Pitch", "Yaw" }
 
 local MSP_RC_TUNING, MSP_SET_RC_TUNING, MSP_EEPROM_WRITE = 111, 204, 250
 
----------------- MSP sur CRSF ----------------
+---------------- MSP over CRSF ----------------
 local tx, txIdx, txCrc, txFrame, seq = {}, 1, 0, 0x7A, 0
 local rx, rxSize, rxSeq, rxOn, rxCmd, rxErr = {}, 0, 0, false, 0, false
 local lastCmd = 0
@@ -55,7 +55,7 @@ local function send(cmd, data)
   pump()
 end
 
--- renvoie cmd, donnees, erreur quand une reponse est complete
+-- returns cmd, data, error once a reply is complete
 local function poll()
   while true do
     local frame, d = crossfireTelemetryPop()
@@ -86,18 +86,18 @@ local function poll()
   end
 end
 
----------------- Memoire sur la radio ----------------
-local NB = 3             -- nombre de profils sur la radio
+---------------- Storage on the radio ----------------
+local NB = 3             -- number of profiles on the radio
 local profiles, prof = {}, 1
 for p = 1, NB do
-  local sets = {}        -- sets[type][axe][colonne], un jeu par type
+  local sets = {}        -- sets[type][axis][column], one set per type
   for t = 0, 4 do
     sets[t] = {}
     for a = 1, 3 do sets[t][a] = { DEFAULTS[t][1], DEFAULTS[t][2], DEFAULTS[t][3] } end
   end
-  profiles[p] = { rtype = 3, sets = sets, name = "Profil " .. p }   -- 3 = ACTUAL
+  profiles[p] = { rtype = 3, sets = sets, name = "Preset " .. p }   -- 3 = ACTUAL
 end
-local rtype, sets = 3, profiles[1].sets      -- profil affiche
+local rtype, sets = 3, profiles[1].sets      -- displayed profile
 
 local function select(p)
   profiles[prof].rtype = rtype
@@ -107,7 +107,7 @@ end
 
 local NAMELEN = 8
 local CHARS = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_."
-local letters, pos = {}, 1       -- nom en cours de saisie
+local letters, pos = {}, 1       -- name being edited
 
 local function startName()
   local n = profiles[prof].name
@@ -119,7 +119,7 @@ local function endName()
   local n = ""
   for i = 1, NAMELEN do n = n .. letters[i] end
   n = string.gsub(n, "%s+$", "")
-  profiles[prof].name = n ~= "" and n or ("Profil " .. prof)
+  profiles[prof].name = n ~= "" and n or ("Preset " .. prof)
 end
 
 local function turnLetter(step)
@@ -162,13 +162,13 @@ local function load()
   local numbers, names = string.match(text or "", "^([^\n]*)\n?(.*)$")
   local p = 1
   for name in string.gmatch(names or "", "[^;\n]+") do
-    if p <= NB then profiles[p].name = string.sub(name, 1, NAMELEN) end
+    if p <= NB and name ~= "Profil " .. p then profiles[p].name = string.sub(name, 1, NAMELEN) end
     p = p + 1
   end
   local n = {}
   for v in string.gmatch(numbers or "", "%d+") do n[#n + 1] = tonumber(v) end
   local count, i, first = NB, 2, n[1]
-  if #n == 46 then count, i, first = 1, 1, 1      -- ancien fichier : profil 1
+  if #n == 46 then count, i, first = 1, 1, 1      -- old file format: profile 1
   elseif #n ~= 1 + NB * 46 then return end
   for p = 1, count do
     if n[i] > 4 then return end
@@ -186,11 +186,11 @@ local function load()
   rtype, sets = profiles[prof].rtype, profiles[prof].sets
 end
 
----------------- Envoi ----------------
+---------------- Sending ----------------
 local state, message = "edit", ""
 local current, wanted = nil, nil
 local pending, deadline, tries = nil, 0, 0
-local cursor, editing = 1, false   -- 1 = profil, 2 = nom, 3 = type, 4..12 = valeurs, 13 = envoyer, 14 = lire
+local cursor, editing = 1, false   -- 1 = profile, 2 = name, 3 = type, 4..12 = values, 13 = send, 14 = read
 
 local function request(cmd, data, nextState)
   pending = { cmd = cmd, data = data }
@@ -206,15 +206,15 @@ local function onReply(cmd, data, err)
   if not pending or cmd ~= pending.cmd then return end
   pending = nil
   if err then
-    fail(state == "saving" and "Sauvegarde refusee (arme ?)" or "Refuse par le drone")
+    fail(state == "saving" and "Save refused (armed?)" or "Refused by drone")
     return
   end
   if state == "comparing" then
-    if #data < TYPE_POS then fail("Betaflight trop ancien") return end
-    if not TYPES[data[TYPE_POS]] then fail("Type de rates inconnu") return end
+    if #data < TYPE_POS then fail("Betaflight too old") return end
+    if not TYPES[data[TYPE_POS]] then fail("Unknown rates type") return end
     current, state = data, "compare"
   elseif state == "reading" then
-    if #data < TYPE_POS then fail("Betaflight trop ancien") return end
+    if #data < TYPE_POS then fail("Betaflight too old") return end
     current, wanted = data, {}
     for i = 1, #current do wanted[i] = current[i] end
     for a = 1, 3 do
@@ -228,13 +228,13 @@ local function onReply(cmd, data, err)
     request(MSP_RC_TUNING, {}, "checking")
   elseif state == "checking" then
     for i = 1, #wanted do
-      if data[i] ~= wanted[i] then fail("Relecture differente !") return end
+      if data[i] ~= wanted[i] then fail("Read-back mismatch!") return end
     end
     state = "done"
   end
 end
 
----------------- Affichage ----------------
+---------------- Display ----------------
 local function fmt(raw, col, t)
   local mult = SPEC[TYPES[t or rtype]][col][1]
   if mult == 100 then return string.format("%.2f", raw / mult) end
@@ -252,7 +252,7 @@ local function draw()
   local cols = { LCD_W * 0.28, LCD_W * 0.52, LCD_W * 0.76 }
   lcd.clear()
   if state == "compare" then
-    -- R = radio, D = drone ; les differences du drone sont surlignees
+    -- R = radio, D = drone; differences on the drone are highlighted
     local dt = current[TYPE_POS]
     text(1, 0, "R " .. profiles[prof].name)
     text(LCD_W * 0.52, 0, "D " .. TYPES[dt])
@@ -292,23 +292,23 @@ local function draw()
       text(cols[c], a + 2, fmt(sets[rtype][a][c], c), 3 + (a - 1) * 3 + c)
     end
   end
-  text(1, 6, "ENVOYER", 13)
-  text(cols[2], 6, "LIRE DRONE", 14)
+  text(1, 6, "SEND", 13)
+  text(cols[2], 6, "READ DRONE", 14)
   local status = ({
     edit = "One Lua to rule them all",
     confirm = profiles[prof].name .. " ? ENTER/RTN",
-    reading = "Lecture...",
-    comparing = "Lecture...",
-    writing = "Envoi...",
-    saving = "Sauvegarde...",
-    checking = "Verification...",
-    done = "OK, rates enregistrees",
+    reading = "Reading...",
+    comparing = "Reading...",
+    writing = "Sending...",
+    saving = "Saving...",
+    checking = "Checking...",
+    done = "OK, rates saved",
     error = message,
   })[state]
   text(1, 7, status)
 end
 
----------------- Boutons ----------------
+---------------- Buttons ----------------
 local function onEvent(event)
   if state == "compare" then
     if event == EVT_VIRTUAL_ENTER or event == EVT_VIRTUAL_EXIT then state = "edit" end
@@ -326,11 +326,11 @@ local function onEvent(event)
     if event == EVT_VIRTUAL_INC or event == EVT_VIRTUAL_INC_REPT then step = 1
     elseif event == EVT_VIRTUAL_DEC or event == EVT_VIRTUAL_DEC_REPT then step = -1
     elseif event == EVT_VIRTUAL_ENTER and cursor == 2 and pos < NAMELEN then
-      pos = pos + 1                      -- lettre suivante
+      pos = pos + 1                      -- next letter
     elseif event == EVT_VIRTUAL_ENTER or event == EVT_VIRTUAL_EXIT then
       if cursor == 2 then endName() end
       editing = false
-      if not save() then fail("Erreur carte SD") end
+      if not save() then fail("SD card error") end
     end
     if step ~= 0 then
       if cursor == 1 then
@@ -371,7 +371,7 @@ local function run(event)
 
   if pending and getTime() > deadline then
     tries = tries + 1
-    if tries > 3 then fail("Pas de reponse du drone")
+    if tries > 3 then fail("No reply from drone")
     else
       deadline = getTime() + 100
       send(pending.cmd, pending.data)

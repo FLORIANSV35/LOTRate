@@ -4,36 +4,35 @@
 
 *One Lua to rule them all*
 
-Script Lua pour EdgeTX : saisis tes rates sur la radio, puis écrase celles du drone.
-Pour Betaflight avec un lien ELRS ou Crossfire.
+A Lua script for EdgeTX: enter your rates on the radio, then overwrite the ones on your drone.
+For Betaflight with an ELRS or Crossfire link.
 
-## Fonctions
+## Features
 
-- 3 profils sur la radio, avec des noms personnalisés (8 caractères max)
-- Les 5 types de rates : ACTUAL, BETAFLIGHT, RACEFLIGHT, KISS, QUICK
-- Roll, pitch et yaw (ne touche ni au throttle, ni aux PID, ni aux filtres)
-- Envoi, sauvegarde, puis relecture de vérification
-- Comparaison radio / drone avec `LIRE DRONE`
+- 3 profiles stored on the radio, with custom names (8 characters max)
+- All 5 rate types: ACTUAL, BETAFLIGHT, RACEFLIGHT, KISS, QUICK
+- Roll, pitch and yaw (throttle, PIDs and filters are left untouched)
+- Sends, saves, then reads back to check
+- Radio / drone comparison with `READ DRONE`
 
 ## Installation
 
-Copie `LOTRate.lua` dans `/SCRIPTS/TOOLS/` sur la carte SD de la radio.
+Copy `LOTRate.lua` to `/SCRIPTS/TOOLS/` on the radio's SD card.
 
-## Utilisation
+## Usage
 
-1. Allume le drone, désarmé, et attends la liaison.
-2. Sur la radio : SYS → Tools → **LOTRate**.
-3. Choisis un profil, modifie les valeurs si besoin, puis `ENVOYER` et confirme.
+1. Power up the drone, disarmed, and wait for the link.
+2. On the radio: SYS → Tools → **LOTRate**.
+3. Pick a profile, adjust the values if needed, then `SEND` and confirm.
 
-L'envoi écrase le **profil de rates actif** du drone. Les valeurs de départ sont des
-valeurs par défaut : saisis les tiennes avant d'envoyer. Changer de type ne convertit
-pas les valeurs.
+Sending overwrites the drone's **active rate profile**. The initial values are defaults:
+enter your own before sending. Changing the rate type does not convert the values.
 
-## Avertissement
+## Warning
 
-Testé en conditions réelles. Par prudence, fais le premier essai **hélices démontées**, puis vérifie
-dans Betaflight Configurator.
+Tested in real conditions. To be safe, do your first try with the **props off**,
+then check in Betaflight Configurator.
 
-## Licence
+## License
 
 [MIT](LICENSE)
