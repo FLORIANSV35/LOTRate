@@ -1,6 +1,6 @@
 -- TNS|LOTRate|TNE
 -- LOTRate : Lua Of the Rates
--- One Lua to rules them all
+-- One Lua to rule them all
 -- Saisis tes rates sur la radio puis ecrase celles du drone
 -- (Betaflight + ELRS/Crossfire). A copier dans /SCRIPTS/TOOLS/
 
@@ -295,7 +295,7 @@ local function draw()
   text(1, 6, "ENVOYER", 13)
   text(cols[2], 6, "LIRE DRONE", 14)
   local status = ({
-    edit = "One Lua to rules them all",
+    edit = "One Lua to rule them all",
     confirm = profiles[prof].name .. " ? ENTER/RTN",
     reading = "Lecture...",
     comparing = "Lecture...",
