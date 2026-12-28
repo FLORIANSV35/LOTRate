@@ -29,7 +29,7 @@ pas les valeurs.
 
 ## Avertissement
 
-Testé avec un drone simulé. Fais le premier essai **hélices démontées**, puis vérifie
+Testé en conditions réelles. Par prudence, fais le premier essai **hélices démontées**, puis vérifie
 dans Betaflight Configurator.
 
 ## Licence
