@@ -31,3 +31,7 @@ pas les valeurs.
 
 Testé avec un drone simulé. Fais le premier essai **hélices démontées**, puis vérifie
 dans Betaflight Configurator.
+
+## Licence
+
+[MIT](LICENSE)
